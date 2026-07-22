@@ -1,29 +1,25 @@
-# Stage 1: Fast dependency installation using uv
-FROM astral-sh/uv:python3.11-bookworm-slim AS builder
-
-WORKDIR /app
-
-ENV UV_COMPILE_BYTECODE=1
-
-# Copy dependency definitions
-COPY pyproject.toml .
-
-# Create virtual environment and install dependencies
-RUN uv venv /app/.venv && uv pip install -r pyproject.toml
-
-# Stage 2: Minimal runtime image
+# Use Python 3.11 slim image
 FROM python:3.11-slim-bookworm
 
+# Copy UV binary from official Astral GitHub Container Registry image
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
 WORKDIR /app
 
-# Copy virtual environment from builder stage
-COPY --from=builder /app/.venv /app/.venv
+# Enable bytecode compilation for performance
+ENV UV_COMPILE_BYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+# Copy dependency definition
+COPY pyproject.toml .
+
+# Install dependencies into virtualenv using uv
+RUN uv venv /app/.venv && uv pip install -r pyproject.toml
 
 # Set PATH to prioritize virtual environment binaries
 ENV PATH="/app/.venv/bin:$PATH"
-ENV PYTHONUNBUFFERED=1
 
-# Copy application code
+# Copy source code
 COPY . .
 
 EXPOSE 8003
