@@ -1,0 +1,8 @@
+.venv/
+.git/
+__pycache__/
+*.pyc
+llm_models/
+trained_models/
+data/
+*.gguf

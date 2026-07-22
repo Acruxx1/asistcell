@@ -128,10 +128,16 @@ Kurallar:
                 parsed_data = cls._extract_json(llm_response_text)
                 return cls.apply_business_rules(parsed_data)
 
-        except httpx.TimeoutException:
-            raise LLMClassificationError(f"LLM request timed out after {settings.LLM_TIMEOUT_SECONDS} seconds.")
-        except httpx.RequestError as req_err:
-            raise LLMClassificationError(f"LLM HTTP connection error: {req_err}")
+        except (httpx.TimeoutException, httpx.RequestError) as conn_err:
+            # Fallback to local GGUF / embedded LLM engine
+            try:
+                from app.services.gguf_llm_runner import GGUFLLMRunner
+                runner = GGUFLLMRunner()
+                llm_response_text = runner.generate(prompt)
+                parsed_data = cls._extract_json(llm_response_text)
+                return cls.apply_business_rules(parsed_data)
+            except Exception as fallback_err:
+                raise LLMClassificationError(f"LLM HTTP connection error: {conn_err}. Fallback error: {fallback_err}")
         except LLMClassificationError:
             raise
         except Exception as err:

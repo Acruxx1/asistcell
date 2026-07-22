@@ -37,6 +37,10 @@ services:
       IDENTITY_SERVICE_URL: http://identity-service:8001
       TICKET_SERVICE_URL: http://ticket-service:8002
       PORT: 8003
+    volumes:
+      - ./llm_models:/app/llm_models
+      - ./trained_models:/app/trained_models
+      - ./data:/app/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
