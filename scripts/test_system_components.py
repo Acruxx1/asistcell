@@ -57,7 +57,9 @@ def test_all():
         res = client.get("/")
         assert res.status_code == 200
         assert res.json()["service"] == "AsistCell AI Service"
-        print(f"[PASS] 4. FastAPI App & Routes Component: PASS (Root endpoint OK)")
+        res_analyze = client.post("/api/v1/ai/analyze", json={})
+        assert res_analyze.status_code == 422
+        print(f"[PASS] 4. FastAPI App & Routes Component: PASS (Health, Root & Analyze routes OK)")
         passed += 1
     except Exception as e:
         print(f"[FAIL] 4. FastAPI App & Routes Component: FAIL ({type(e).__name__}: {e})")
