@@ -1,12 +1,40 @@
+version: '3.8'
+
 services:
+  ai-service:
+    build:
+      context: ./services/ai-service
+      dockerfile: Dockerfile
+    container_name: ai-service
+    restart: always
+    ports:
+      - "8003:8003"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://ai_user:ai_pass@ai-db:5432/ai_service_db
+      - LLM_BASE_URL=http://host.docker.internal:11434
+      - LLM_MODEL_NAME=gemma2:8b
+      - LLM_TIMEOUT_SECONDS=10
+      - BERT_CATEGORY_MODEL_PATH=/app/trained_models/category_model
+      - BERT_SENTIMENT_MODEL_PATH=/app/trained_models/sentiment_model
+      - IDENTITY_SERVICE_URL=http://identity-service:8001
+      - TICKET_SERVICE_URL=http://ticket-service:8002
+      - PORT=8003
+    volumes:
+      - ./services/ai-service/llm_models:/app/llm_models
+      - ./services/ai-service/trained_models:/app/trained_models
+      - ./services/ai-service/data:/app/data
+    depends_on:
+      ai-db:
+        condition: service_healthy
+
   ai-db:
     image: postgres:15-alpine
     container_name: ai-db
     restart: always
     environment:
-      POSTGRES_USER: ai_user
-      POSTGRES_PASSWORD: ai_pass
-      POSTGRES_DB: ai_service_db
+      - POSTGRES_USER=ai_user
+      - POSTGRES_PASSWORD=ai_pass
+      - POSTGRES_DB=ai_service_db
     ports:
       - "5435:5432"
     volumes:
@@ -16,43 +44,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
-    networks:
-      - assistcell-network
-
-  ai-service:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: ai-service
-    restart: always
-    ports:
-      - "8003:8003"
-    environment:
-      DATABASE_URL: postgresql+asyncpg://ai_user:ai_pass@ai-db:5432/ai_service_db
-      LLM_BASE_URL: http://host.docker.internal:11434
-      LLM_MODEL_NAME: gemma2:8b
-      LLM_TIMEOUT_SECONDS: 10
-      BERT_CATEGORY_MODEL_PATH: ./trained_models/category_model
-      BERT_SENTIMENT_MODEL_PATH: ./trained_models/sentiment_model
-      IDENTITY_SERVICE_URL: http://identity-service:8001
-      TICKET_SERVICE_URL: http://ticket-service:8002
-      PORT: 8003
-    volumes:
-      - ./llm_models:/app/llm_models
-      - ./trained_models:/app/trained_models
-      - ./data:/app/data
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    depends_on:
-      ai-db:
-        condition: service_healthy
-    networks:
-      - assistcell-network
-
-networks:
-  assistcell-network:
-    name: assistcell-network
-    driver: bridge
 
 volumes:
   ai_db_data:
