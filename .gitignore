@@ -31,6 +31,10 @@ wheels/
 ai_db_data/
 *.sqlite3
 
+# Large Model Binaries
+llm_models/
+trained_models/
+
 # IDE & OS
 .vscode/
 .idea/
