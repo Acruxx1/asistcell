@@ -4,7 +4,7 @@ from sqlalchemy import select
 from app.database import get_db
 from app.models import AIPrediction
 from app.schemas import AnalyzeRequest, AnalyzeResponse, AnalyzeResultData
-from app.services.llm_classifier import LLMClassifierService, LLMClassificationError
+from app.services.classifier import ClassifierOrchestrator
 
 router = APIRouter(prefix="/api/v1/ai", tags=["Analysis"])
 
@@ -13,15 +13,15 @@ router = APIRouter(prefix="/api/v1/ai", tags=["Analysis"])
     response_model=AnalyzeResponse,
     status_code=status.HTTP_200_OK,
     summary="Talep Kategorisi, Sentiment ve Öncelik Analizi",
-    description="Müşteri talebini LLM ile analiz eder, iş kurallarını uygular ve tahmini veritabanına kaydeder."
+    description="Müşteri talebini önce LLM, başarısızsa veya düşük güven skorunda BERTurk fallback modeli ile analiz eder ve sonucu veritabanına kaydeder."
 )
 async def analyze_ticket(
     request_data: AnalyzeRequest,
     db: AsyncSession = Depends(get_db)
 ):
     try:
-        # 1. Primary Model: Classify via 8B LLM
-        result = await LLMClassifierService.classify(
+        # 1. Orchestrated Classification (Primary LLM -> BERTurk Fallback -> BELIRSIZ)
+        result = await ClassifierOrchestrator.classify(
             title=request_data.title,
             description=request_data.description
         )
@@ -69,11 +69,6 @@ async def analyze_ticket(
             )
         )
 
-    except LLMClassificationError as llm_err:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"LLM Classification failed: {str(llm_err)}"
-        )
     except Exception as err:
         await db.rollback()
         raise HTTPException(
